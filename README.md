@@ -9,6 +9,68 @@ A small 2D Pygame demo game playable on **Desktop (macOS/Windows/Linux)** and **
 
 ---
 
+## How to Run
+
+### Prerequisites
+- **Python 3.10 – 3.12** (Python 3.12 is recommended for best compatibility with `pygame` and `pygbag`).
+
+### 1. Clone & Install Dependencies
+
+```bash
+git clone https://github.com/Silcrow/try-pygame.git
+cd try-pygame
+
+# Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\activate         # Windows (Command Prompt / PowerShell)
+
+# Install pygame and pygbag
+pip install -r requirements.txt
+```
+
+### 2. Run on Desktop
+
+```bash
+python main.py
+```
+
+### 3. Run in a Web Browser (Pygbag / WebAssembly)
+
+**Option A — Live local dev server (fastest):**
+```bash
+pygbag .
+```
+Then open `http://localhost:8000` in your browser and click the canvas to start.
+
+**Option B — Build static web files and preview locally:**
+```bash
+pygbag --build .
+python -m http.server 9000 --directory build/web
+```
+Then open `http://localhost:9000` in your browser.
+
+> **Why port `9000` instead of `8080`?** Pygbag rewrites any `http://localhost:8*` URL to look for its own dev proxy at `http://localhost:8000/cdn/`. When serving `build/web/` with a plain static HTTP server, use any port that does **not** start with `8`.
+
+> **macOS SSL troubleshooting (`SSL: CERTIFICATE_VERIFY_FAILED`):** If `pygbag` gets stuck retrying template downloads on macOS (common with python.org installers), run your Python folder's `Install Certificates.command`, or pass `certifi`:
+> ```bash
+> pip install certifi
+> SSL_CERT_FILE="$(python -m certifi)" pygbag --build .
+> ```
+
+### 4. Deploy to the Web (Playable on Android, iOS & Desktop)
+
+- **GitHub Pages (automatic):** This repo includes `.github/workflows/deploy-pages.yml`. Go to **Settings → Pages → Source** and select **GitHub Actions**. Every push to `main` automatically runs tests, builds `build/web/` with Pygbag, and publishes the playable game to GitHub Pages.
+- **itch.io:** Run `pygbag --build .`, zip the contents of `build/web/` (with `index.html` at the root of the zip), and upload it as an HTML5 game.
+
+### 5. Run Tests
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests -v
+```
+
+---
+
 ## What Was Fixed
 
 1. **`main.py` event loop & Pygbag (WebAssembly) compatibility**:
@@ -25,45 +87,3 @@ A small 2D Pygame demo game playable on **Desktop (macOS/Windows/Linux)** and **
    - Cleaned up `requirements.txt` to just `pygame` and `pygbag` (removing incompatible Buildozer/Cython pins) and removed the old 4.8 MB `log.txt` and broken `Dockerfile`.
 
 > **Note on Buildozer (Android APK)**: In the original `log.txt`, Buildozer failed because `python-for-android`'s built-in `pygame` recipe is pinned to Pygame 2.1.0, which fails on Python 3.11+ (`fatal error: 'longintrepr.h' file not found`), and Homebrew removed `openssl@1.1` on newer macOS. For Pygame projects, deploying to the web with **Pygbag** is the fastest cross-platform path — it runs directly in Android, iOS, and desktop browsers with touch support and can be added to a phone's home screen.
-
----
-
-## 1. Run Locally (Desktop)
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
-```
-
----
-
-## 2. Run & Deploy on the Web with Pygbag
-
-```bash
-# Live local preview at http://localhost:8000
-pygbag .
-
-# Build static web files only (output in build/web/)
-pygbag --build .
-```
-
-### Troubleshooting Tips
-- **macOS SSL error (`SSL: CERTIFICATE_VERIFY_FAILED`)**: If `pygbag` gets stuck retrying template downloads on macOS (common with python.org installers), run your Python folder's `Install Certificates.command`, or run with `certifi`:
-  ```bash
-  pip install certifi
-  SSL_CERT_FILE="$(python -m certifi)" pygbag --build .
-  ```
-- **Previewing `build/web/` with `python -m http.server`**: Use a port that does **not** start with `8` (for example `python -m http.server 9000 --directory build/web`). Pygbag rewrites `http://localhost:8*` to its own local proxy at `localhost:8000/cdn/`.
-- **Publishing**:
-  - **GitHub Pages (automatic)**: This repository includes `.github/workflows/deploy-pages.yml`. In your GitHub repo settings, go to **Settings → Pages → Source** and select **GitHub Actions**. Every push to `main` will run the test suite, build `build/web/` with Pygbag, and publish the playable web game automatically.
-  - **itch.io**: Zip the contents of `build/web/` (with `index.html` at the root of the zip) and upload it as an HTML5 game.
-
----
-
-## 3. Run Tests
-
-```bash
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests -v
-```
