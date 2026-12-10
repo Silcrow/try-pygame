@@ -1,17 +1,20 @@
 import random
 import pygame
-from settings import *
+from settings import WIDTH, HEIGHT, STATUS_BAR_HEIGHT
 
 
 class Player:
     def __init__(self):
         self.radius = 10  # Define the radius of the player circle
         self.color = "white"
-        self.x, self.y = WIDTH // 2, HEIGHT // 2  # Player's center coordinates
         self.x_speed = 3
         self.y_speed = 3
+        self.reset()
+
+    def reset(self):
+        self.x, self.y = WIDTH // 2, HEIGHT // 2  # Player's center coordinates
         self.player_score = 0
-        self.health = 100  # Add health attribute
+        self.health = 100
 
     def move(self, dx, dy, walls):
         # Move along the x-axis and check for collisions
@@ -27,11 +30,16 @@ class Player:
             wall.resolve_collision(self, 0, dy)  # Check for y-axis collision only
 
     def draw(self, screen):
-        pygame.draw.circle(screen, self.color, (self.x, self.y), self.radius)
+        pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), self.radius)
 
     def get_rect(self):
         # Return a rect for collision detection based on the circle's bounding box
-        return pygame.Rect(self.x - self.radius, self.y - self.radius, self.radius * 2, self.radius * 2)
+        return pygame.Rect(
+            int(self.x - self.radius),
+            int(self.y - self.radius),
+            self.radius * 2,
+            self.radius * 2,
+        )
 
 
 # Circle-rectangle collision helper
@@ -66,9 +74,8 @@ class Hazard:
         distance = ((self.x - player.x) ** 2 + (self.y - player.y) ** 2) ** 0.5
         if distance < self.radius + player.radius:  # If the player is within the hazard
             if not self.has_damaged:
-                player.health -= self.damage  # Reduce player health by hazard's damage
+                player.health = max(0, player.health - self.damage)
                 self.has_damaged = True  # Mark that damage has been applied
-                print(f"Player health reduced! Current health: {player.health}")
         else:
             # If the player leaves the hazard, reset the damage tracker
             self.has_damaged = False
@@ -111,21 +118,27 @@ class Pellet:
             return True
 
         # Check collision with hazards
-        if any(self.rect.colliderect(pygame.Rect(hazard.x - hazard.radius, hazard.y - hazard.radius,
-                                                 hazard.radius * 2, hazard.radius * 2)) for hazard in hazards):
+        if any(
+            self.rect.colliderect(
+                pygame.Rect(
+                    hazard.x - hazard.radius,
+                    hazard.y - hazard.radius,
+                    hazard.radius * 2,
+                    hazard.radius * 2,
+                )
+            )
+            for hazard in hazards
+        ):
             return True
 
         return False
 
-    def spawn(self, walls, hazards):
-        while True:
+    def spawn(self, walls, hazards, max_attempts=1000):
+        min_y = min(STATUS_BAR_HEIGHT, HEIGHT - self.size)
+        for _ in range(max_attempts):
             x = random.randint(0, WIDTH - self.size)
-            y = random.randint(0, HEIGHT - self.size)
+            y = random.randint(min_y, HEIGHT - self.size)
             self.rect.topleft = (x, y)  # Update the position of the pellet
 
             if not self.check_collision(walls, hazards):
-                print(f"Pellet spawned at: {self.rect.topleft}")  # Debug: Show where pellet is spawned
                 return
-            else:
-                print("Collision detected, retrying...")  # Debug: Show if there was a collision
-
